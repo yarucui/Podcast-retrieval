@@ -1,0 +1,5 @@
+{
+  "name": "Podcast Data Pipeline",
+  "description": "A technical pipeline to collect and compare podcast episode metadata from Apple iTunes and RSS feeds for the Top 200 charts.",
+  "requestFramePermissions": []
+}
