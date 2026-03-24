@@ -32,11 +32,18 @@ interface ProcessedPodcast {
   name: string;
   artist: string;
   itunesTrackCount: number;
+  // Apple Feed
   rssCount: number;
   audioFileCount: number;
   coveragePercentage: number;
   rssUrl: string;
   comparison: 'More' | 'Less' | 'Equal' | '—';
+  // RSS.com Feed
+  rssComUrl: string;
+  rssComCount: number;
+  rssComAudioCount: number;
+  rssComCoverage: number;
+  
   status: 'pending' | 'processing' | 'completed' | 'error';
   error?: string;
 }
@@ -114,7 +121,11 @@ export default function App() {
         audioFileCount: 0,
         coveragePercentage: 0,
         rssUrl: '',
-        comparison: '—'
+        comparison: '—',
+        rssComUrl: 'Searching...',
+        rssComCount: 0,
+        rssComAudioCount: 0,
+        rssComCoverage: 0
       }
     }));
 
@@ -131,7 +142,7 @@ export default function App() {
           ...prev,
           [podcast.id]: { ...result, comparison, status: 'completed' }
         }));
-        addLog(`SUCCESS: ${podcast.name} - iTunes(${result.itunesTrackCount}) vs RSS(${result.rssCount}) | Comparison: ${comparison}`);
+        addLog(`SUCCESS: ${podcast.name} - Apple RSS(${result.rssCount}), RSS.com(${result.rssComCount})`);
       } else {
         throw new Error(result.error || "Unknown error");
       }
@@ -178,7 +189,11 @@ export default function App() {
       a.download = `podcast_pipeline_export_${new Date().toISOString().split('T')[0]}.json`;
       a.click();
     } else {
-      const headers = ['ID', 'Name', 'Artist', 'iTunes Count', 'RSS Count', 'Audio Files', 'Coverage %', 'Comparison', 'RSS URL'];
+      const headers = [
+        'ID', 'Name', 'Artist', 'iTunes Count', 
+        'Apple RSS Count', 'Apple Audio Files', 'Apple Coverage %', 'Apple Comparison', 'Apple RSS URL',
+        'RSS.com URL', 'RSS.com Count', 'RSS.com Audio Count', 'RSS.com Coverage %'
+      ];
       const rows = data.map(d => [
         d.id,
         `"${d.name.replace(/"/g, '""')}"`,
@@ -188,7 +203,11 @@ export default function App() {
         d.audioFileCount,
         d.coveragePercentage,
         d.comparison,
-        d.rssUrl
+        d.rssUrl,
+        d.rssComUrl,
+        d.rssComCount,
+        d.rssComAudioCount,
+        d.rssComCoverage
       ]);
       
       const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -291,15 +310,17 @@ export default function App() {
         {/* Right Column: Data Grid */}
         <div className="lg:col-span-8 flex flex-col overflow-hidden">
           {/* Grid Header */}
-          <div className="grid grid-cols-[40px_1.5fr_1fr_1fr_1fr_80px_80px_1fr] p-4 border-b border-[#141414] bg-[#D9D8D5] text-[10px] font-serif italic uppercase tracking-widest opacity-50">
+          <div className="grid grid-cols-[40px_1.5fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr_1fr] p-4 border-b border-[#141414] bg-[#D9D8D5] text-[10px] font-serif italic uppercase tracking-widest opacity-50">
             <span>#</span>
             <span>Podcast Channel</span>
             <span>iTunes</span>
-            <span>RSS</span>
-            <span>Audio</span>
-            <span>Coverage</span>
+            <span>Apple RSS</span>
+            <span>Apple Audio</span>
+            <span>Apple Cov</span>
             <span>Compare</span>
-            <span>RSS URL</span>
+            <span>RSS.com RSS</span>
+            <span>RSS.com Audio</span>
+            <span>RSS.com Cov</span>
           </div>
 
           {/* Grid Body */}
@@ -310,7 +331,7 @@ export default function App() {
                 <div 
                   key={podcast.id} 
                   className={cn(
-                    "grid grid-cols-[40px_1.5fr_1fr_1fr_1fr_80px_80px_1fr] p-4 border-b border-[#141414]/10 items-center transition-all group",
+                    "grid grid-cols-[40px_1.5fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr_0.8fr_1fr] p-4 border-b border-[#141414]/10 items-center transition-all group",
                     currentIndex === index && "bg-[#141414] text-[#E4E3E0]",
                     data?.status === 'completed' && "hover:bg-[#141414] hover:text-[#E4E3E0] cursor-pointer"
                   )}
@@ -363,12 +384,32 @@ export default function App() {
                     ) : "—"}
                   </div>
 
-                  <div className="text-[10px] opacity-40 truncate font-mono">
+                  <div className="font-mono text-xs">
                     {data?.status === 'completed' ? (
-                      <a href={data.rssUrl} target="_blank" rel="noreferrer" className="hover:underline flex items-center gap-1">
-                        {data.rssUrl}
-                        <ExternalLink size={8} />
-                      </a>
+                      data.rssComUrl !== 'Not Found' ? (
+                        <a href={data.rssComUrl} target="_blank" rel="noreferrer" className="hover:underline flex items-center gap-1 truncate max-w-[100px]" title={data.rssComUrl}>
+                          {data.rssComCount}
+                          <ExternalLink size={8} />
+                        </a>
+                      ) : "N/A"
+                    ) : "—"}
+                  </div>
+
+                  <div className="font-mono text-xs">
+                    {data?.status === 'completed' ? (
+                      data.rssComUrl !== 'Not Found' ? data.rssComAudioCount : "N/A"
+                    ) : "—"}
+                  </div>
+
+                  <div className="font-mono text-xs">
+                    {data?.status === 'completed' ? (
+                      data.rssComUrl !== 'Not Found' ? (
+                        <span className={cn(
+                          data.rssComCoverage < 90 ? "text-orange-500" : "text-green-500"
+                        )}>
+                          {data.rssComCoverage}%
+                        </span>
+                      ) : "N/A"
                     ) : "—"}
                   </div>
                 </div>

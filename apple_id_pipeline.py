@@ -112,8 +112,8 @@ def run_pipeline():
             })
             
     # Save results as JSON
-    with open('podcast_pipeline_results.json', 'w') as f:
-        json.dump(results, f, indent=2)
+    with open('podcast_pipeline_results.json', 'w', encoding='utf-8') as f:
+        json.dump(results, f, indent=2, ensure_ascii=False)
     
     # Save results as CSV
     import csv
